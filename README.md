@@ -1,7 +1,7 @@
-# cvs2svn-ng
+# cvs2svn3
 
 This tool converts CVS repositories to Subversion, Git, Mercurial, or Bazaar.
-It is a fork of `cvs2svn` that supports Python 3.
+It is a fork of `cvs2svn` that supports Python 3 (based on `cvs2svn-ng`).
 
 ## Requirements
 
@@ -60,4 +60,3 @@ Run:
 docker run -v /path/to/local/cvsrepo:/cvs -v $(pwd):/work -w /work cvs2svn \
     cvs2git --blobfile=blob.dat --dumpfile=dump.dat --username=cvs2git /cvs/module
 ```
-
