@@ -70,6 +70,7 @@
 
 # Import some modules that are used in setting the options:
 import os
+import csv
 
 from cvs2svn_lib import config
 from cvs2svn_lib import changeset_database
@@ -118,9 +119,15 @@ logger.log_level = logger.NORMAL
 #logger.log_level = logger.VERBOSE
 #logger.log_level = logger.DEBUG
 
+# Constants
+temp_dir = r"/tmp/cvs2git-tmp"
+out_dir = r"/out"
+temp_user_name = "cvs2git"
+git_blob_file = "git-blob.dat"
+git_dump_file = "git-dump.dat"
 
 # The directory to use for temporary files:
-ctx.tmpdir = r'cvs2git-tmp'
+ctx.tmpdir = temp_dir
 
 # During FilterSymbolsPass, cvs2git records the contents of file
 # revisions into a "blob" file in git-fast-import format.  The
@@ -130,7 +137,7 @@ ctx.tmpdir = r'cvs2git-tmp'
 # This first alternative is much slower but is better tested and has a
 # chance of working with CVSNT repositories.  It invokes CVS or RCS to
 # reconstuct the contents of CVS file revisions:
-ctx.revision_collector = GitRevisionCollector(
+#ctx.revision_collector = GitRevisionCollector(
     # The following option specifies how the revision contents of the
     # RCS files should be read.
     #
@@ -154,22 +161,22 @@ ctx.revision_collector = GitRevisionCollector(
     #
     # Uncomment one of the two following lines:
     #RCSRevisionReader(co_executable=r'co'),
-    CVSRevisionReader(cvs_executable=r'cvs'),
+    #CVSRevisionReader(cvs_executable=r'cvs'),
 
     # The file in which to write the git-fast-import stream that
     # contains the file revision contents.  If None, it will be
     # written to a temporary file then streamed to stdout in
     # OutputPass:
-    blob_filename=os.path.join(ctx.tmpdir, 'git-blob.dat'),
-    )
+    #blob_filename=os.path.join(ctx.tmpdir, 'git-blob.dat'),
+#)
 # This second alternative is vastly faster than the version above.  It
 # uses an external Python program to reconstruct the contents of CVS
 # file revisions and write it to the specified file.  If blob_filename
 # is None, the blobs will be written to a temporary file then streamed
 # to stdout in OutputPass:
-#ctx.revision_collector = ExternalBlobGenerator(
-#    blob_filename=os.path.join(ctx.tmpdir, 'git-blob.dat'),
-#    )
+ctx.revision_collector = ExternalBlobGenerator(
+   blob_filename=os.path.join(out_dir, git_blob_file),
+)
 
 # cvs2git doesn't need a revision reader because OutputPass only
 # refers to blobs that were output during CollectRevsPass, so leave
@@ -190,31 +197,31 @@ ctx.trunk_only = False
 # information loss.
 ctx.cvs_author_decoder = CVSTextDecoder(
     [
-        #'utf8',
+        "utf8",
         #'latin1',
-        'ascii',
-        ],
-    #fallback_encoding='ascii'
-    )
+        #'ascii',
+    ],
+    fallback_encoding="utf8",
+)
+
 ctx.cvs_log_decoder = CVSTextDecoder(
     [
-        #'utf8',
+        "utf8",
         #'latin1',
-        'ascii',
-        ],
-    #fallback_encoding='ascii',
-    eol_fix='\n',
-    )
-# You might want to be especially strict when converting filenames to
-# Unicode (e.g., maybe not specify a fallback_encoding).
+        #'ascii',
+    ],
+    fallback_encoding="utf8",
+    eol_fix="\n",
+)
+
 ctx.cvs_filename_decoder = CVSTextDecoder(
     [
-        #'utf8',
+        "utf8",
         #'latin1',
-        'ascii',
-        ],
-    #fallback_encoding='ascii'
-    )
+        #'ascii',
+    ],
+    fallback_encoding="utf8",
+)
 
 # Template for the commit message to be used for initial project
 # commits.
@@ -378,7 +385,7 @@ global_symbol_strategy_rules = [
 # record the original author (for example, the creation of a branch).
 # This should be a simple (unix-style) username, but it can be
 # translated into a git-style name by the author_transforms map.
-ctx.username = 'cvs2git'
+ctx.username = temp_user_name
 
 # ctx.file_property_setters and ctx.revision_property_setters contain
 # rules used to set the svn properties on files in the converted
@@ -394,7 +401,8 @@ ctx.username = 'cvs2git'
 # Obviously, SVN properties per se are not interesting for a cvs2git
 # conversion, but some of these properties have side-effects that do
 # affect the git output.  FIXME: Document this in more detail.
-ctx.file_property_setters.extend([
+ctx.file_property_setters.extend(
+    [
     # To read auto-props rules from a file, uncomment the following line
     # and specify a filename.  The boolean argument specifies whether
     # case should be ignored when matching filenames to the filename
@@ -459,9 +467,9 @@ ctx.file_property_setters.extend([
         ),
     KeywordHandlingPropertySetter('collapsed'),
 
-    ])
-ctx.revision_property_setters.extend([
-    ])
+    ]
+)
+ctx.revision_property_setters.extend([])
 
 # To skip the cleanup of temporary files, uncomment the following
 # option:
@@ -524,7 +532,7 @@ author_transforms={
 
     # This one will be used for commits for which CVS doesn't record
     # the original author, as explained above.
-    'cvs2git' : 'cvs2git <admin@example.com>',
+    temp_user_name : temp_user_name + ' <admin@example.com>',
     }
 
 # This is the main option that causes cvs2git to output to a
@@ -537,11 +545,11 @@ ctx.output_option = GitOutputOption(
     # The file in which to write the git-fast-import stream that
     # contains the changesets and branch/tag information, or None
     # to write it to stdout:
-    dump_filename=os.path.join(ctx.tmpdir, 'git-dump.dat'),
+    dump_filename=os.path.join(out_dir, git_dump_file),
 
     # Optional map from CVS author names to git author names:
     author_transforms=author_transforms,
-    )
+)
 
 # Change this option to True to turn on profiling of cvs2git (for
 # debugging purposes):
